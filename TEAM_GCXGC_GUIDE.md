@@ -33,7 +33,7 @@
 ### Windows PowerShell
 
 ```powershell
-git clone https://github.com/USERNAME/RGCxGC.git
+git clone https://github.com/annastationn/RGCxGC.git
 cd RGCxGC
 
 py -3.12 -m venv .venv
@@ -44,12 +44,10 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements-gcxgc.txt
 ```
 
-`USERNAME` нужно заменить на имя владельца рабочего репозитория.
-
 ### macOS или Linux
 
 ```bash
-git clone https://github.com/USERNAME/RGCxGC.git
+git clone https://github.com/annastationn/RGCxGC.git
 cd RGCxGC
 
 python3 -m venv .venv
@@ -110,7 +108,60 @@ python scripts/run_gcxgc_comparison.py \
 относительный сигнал выше в образце 1; отрицательное `ΔTIC` и синий цвет —
 выше в образце 2.
 
-## 5. Результаты
+## 5. Поддерживаемые команды
+
+### Полная обработка двух образцов
+
+Принимает два ZIP-архива или два каталога `.D`. Выполняет весь процесс:
+две TIC-карты, карту разности, топ-10 областей и масс-спектры.
+
+```bash
+python scripts/run_gcxgc_comparison.py SAMPLE_1 SAMPLE_2 \
+  --label1 "Sample A" --label2 "Sample B" --output OUTPUT_DIR
+```
+
+### Справка по основной команде
+
+```bash
+python scripts/run_gcxgc_comparison.py --help
+```
+
+### Только две TIC-карты и карта разности
+
+Эта команда принимает уже распакованные каталоги `.D`. Значение
+`--smooth-sigma 0` означает обработку без сглаживания.
+
+```bash
+python scripts/compare_tic_max_peak.py \
+  "/путь/Sample_A.D" "/путь/Sample_B.D" \
+  --sample1-label "Sample A" --sample2-label "Sample B" \
+  --smooth-sigma 0 --output "output/maps_only"
+```
+
+Для отдельной визуальной версии со сглаживанием можно указать, например,
+`--smooth-sigma 1.2`. Это меняет только вариант построения карт; основной
+рабочий процесс запускается без сглаживания.
+
+### Только топ-10 областей и масс-спектры
+
+Команда принимает два распакованных каталога `.D` и создаёт таблицу координат,
+RT1/RT2, основных `m/z`, карту с отмеченными точками и парные спектры.
+
+```bash
+python scripts/export_top10_delta_spectra.py \
+  "/путь/Sample_A.D" "/путь/Sample_B.D" \
+  --sample1-label "Sample A" --sample2-label "Sample B" \
+  --output "output/top10_only"
+```
+
+### Обновление приложения
+
+```bash
+git pull
+python -m pip install -r requirements-gcxgc.txt
+```
+
+## 6. Результаты
 
 В каталоге, указанном после `--output`, появятся:
 
@@ -139,7 +190,7 @@ python scripts/run_gcxgc_comparison.py \
 отдельного библиотечного поиска; список `m/z` сам по себе не является
 подтверждённым названием вещества.
 
-## 6. Рабочий чек-лист
+## 7. Рабочий чек-лист
 
 - [ ] Скопировать два исходных ZIP в отдельную папку с данными.
 - [ ] Не менять файлы внутри каталога `.D`.
@@ -150,13 +201,6 @@ python scripts/run_gcxgc_comparison.py \
 - [ ] Проверить три основные PNG-карты.
 - [ ] Открыть CSV с топ-10 областями и проверить RT1/RT2.
 - [ ] Сохранить исходные архивы, команду запуска и папку результатов.
-
-## 7. Обновление рабочей копии
-
-```bash
-git pull
-python -m pip install -r requirements-gcxgc.txt
-```
 
 ## 8. Типичные ошибки
 
@@ -182,22 +226,10 @@ python -m pip install -r requirements-gcxgc.txt
 
 Поместить проект, например, в `C:\gcxgc`, а архивы — в `C:\gcxgc-data`.
 
-## 9. Публикация изменений в собственном GitHub
+## 9. Защита экспериментальных данных
 
-Сначала создать Fork исходного `DanielQuiroz97/RGCxGC` в интерфейсе GitHub.
-Затем в этой рабочей папке выполнить:
-
-```bash
-git remote set-url origin https://github.com/USERNAME/RGCxGC.git
-git add .gitignore requirements-gcxgc.txt TEAM_GCXGC_GUIDE.md README.md README.Rmd
-git add scripts/compare_ms_tic.py scripts/compare_tic_max_peak.py
-git add scripts/export_top10_delta_spectra.py scripts/run_gcxgc_comparison.py
-git status
-git commit -m "Add reproducible GCxGC-MS comparison workflow"
-git push -u origin master
-```
-
-Перед `git commit` необходимо проверить `git status`: исходные `.D`, ZIP-архивы,
-каталоги `data`, `inst/extdata`, `.venv` и папка `output` не должны попасть в
-коммит. Они исключены через `.gitignore`, поскольку могут содержать
-экспериментальные данные и занимают много места.
+Исходные `.D`, `.D.zip`, каталоги `input`, `output`, виртуальное окружение и
+служебные файлы исключены через `.gitignore`. Их не следует добавлять в Git
+вручную с флагом `-f`. В репозитории могут находиться только публичные
+демонстрационные данные, входившие в исходный пакет RGCxGC; пользовательские
+экспериментальные данные туда не загружаются.
