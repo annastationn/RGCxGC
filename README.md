@@ -54,6 +54,13 @@ Install the released version of RGCxGC from
 Install the working version of RGCxGC from [GitHub](https://github.com)
 with `devtools::install_github("DanielQuiroz97/RGCxGC")`.
 
+## Local Agilent GC×GC-MS comparison workflow
+
+This working copy also contains a Python command-line workflow for comparing
+two Agilent `.D` runs, building max-normalized TIC and difference maps, and
+exporting spectra at the ten largest differences. See the
+[team installation and usage guide](TEAM_GCXGC_GUIDE.md).
+
 ## Citing RGCxGC
 
 Quiroz-Moreno, C., Furlan, M. F., Belinato, J. R., Augusto, F.,
