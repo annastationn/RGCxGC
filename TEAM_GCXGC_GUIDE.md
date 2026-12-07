@@ -95,15 +95,15 @@ python scripts/run_gcxgc_comparison.py \
 python scripts/run_gcxgc_comparison.py "C:\GCxGC-data\Образец 1.D.zip" "C:\GCxGC-data\Образец 2.D.zip" --label1 "Образец 1" --label2 "Образец 2" --output "output\Образец_1_vs_Образец_2"
 ```
 
-Пример:
+Нейтральный пример:
 
 ```bash
 python scripts/run_gcxgc_comparison.py \
-  "data/kinef dtl.D.zip" \
-  "data/Tumen DTL.D.zip" \
-  --label1 "Kinef DTL" \
-  --label2 "Tumen DTL" \
-  --output "output/kinef_dtl_vs_tumen_dtl"
+  "/путь/Sample_A.D.zip" \
+  "/путь/Sample_B.D.zip" \
+  --label1 "Sample A" \
+  --label2 "Sample B" \
+  --output "output/sample_A_vs_sample_B"
 ```
 
 Порядок образцов важен: положительное `ΔTIC` и красный цвет означают, что
@@ -198,5 +198,6 @@ git push -u origin master
 ```
 
 Перед `git commit` необходимо проверить `git status`: исходные `.D`, ZIP-архивы,
-`.venv` и папка `output` не должны попасть в коммит. Они исключены через
-`.gitignore`, поскольку содержат экспериментальные данные и занимают много места.
+каталоги `data`, `inst/extdata`, `.venv` и папка `output` не должны попасть в
+коммит. Они исключены через `.gitignore`, поскольку могут содержать
+экспериментальные данные и занимают много места.

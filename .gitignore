@@ -8,6 +8,8 @@ __pycache__/
 *.py[cod]
 *.D/
 *.D.zip
+data/
+inst/extdata/
 doc
 Meta
 .Rproj.user
