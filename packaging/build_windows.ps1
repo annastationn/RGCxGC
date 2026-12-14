@@ -1,21 +1,55 @@
-param(
-    [string]$PythonCommand = "python"
-)
+param([string]$PythonCommand = "")
 
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $Root
 
-Write-Host "== GCxGC Lab: установка Python-зависимостей =="
-& $PythonCommand -m pip install --upgrade pip
-& $PythonCommand -m pip install -r requirements-gcxgc.txt -r requirements-build.txt
-
-if (-not (Get-Command Rscript -ErrorAction SilentlyContinue)) {
-    throw "Rscript не найден. Для сборки требуется установленный R."
+function Find-Python312 {
+    param([string]$Requested)
+    if ($Requested) {
+        $RequestedCommand = Get-Command $Requested -ErrorAction SilentlyContinue
+        if ($RequestedCommand) { return $RequestedCommand.Source }
+        throw "Python command not found: $Requested"
+    }
+    $PyLauncher = Get-Command py -ErrorAction SilentlyContinue
+    if ($PyLauncher) {
+        $Candidate = & $PyLauncher.Source -3.12 -c "import sys; print(sys.executable)" 2>$null
+        if ($LASTEXITCODE -eq 0 -and $Candidate) { return $Candidate.Trim() }
+    }
+    $Python = Get-Command python -ErrorAction SilentlyContinue
+    if ($Python) {
+        & $Python.Source -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 12) else 1)"
+        if ($LASTEXITCODE -eq 0) { return $Python.Source }
+    }
+    throw "Python 3.12 was not found. Install Python 3.12 and restart PowerShell."
 }
 
-Write-Host "== Установка локальных R-пакетов =="
-& Rscript scripts/setup_app.R
+function Find-Rscript {
+    $Command = Get-Command Rscript -ErrorAction SilentlyContinue
+    if ($Command) { return $Command.Source }
+    $Patterns = @(
+        "$env:LOCALAPPDATA\Programs\R\R-*\bin\Rscript.exe",
+        "$env:ProgramFiles\R\R-*\bin\Rscript.exe",
+        "${env:ProgramFiles(x86)}\R\R-*\bin\Rscript.exe"
+    )
+    $Candidates = Get-ChildItem -Path $Patterns -ErrorAction SilentlyContinue | Sort-Object FullName -Descending
+    if ($Candidates) { return $Candidates[0].FullName }
+    throw "Rscript.exe was not found. Install R and restart PowerShell."
+}
+
+$PythonExe = Find-Python312 -Requested $PythonCommand
+$RscriptExe = Find-Rscript
+$RExe = Join-Path (Split-Path $RscriptExe) "R.exe"
+if (-not (Test-Path $RExe)) { throw "R.exe was not found next to Rscript.exe." }
+
+Write-Host "Python: $PythonExe"
+Write-Host "Rscript: $RscriptExe"
+Write-Host "== Installing Python dependencies =="
+& $PythonExe -m pip install --upgrade pip
+& $PythonExe -m pip install -r requirements-gcxgc.txt -r requirements-build.txt
+
+Write-Host "== Installing local R packages =="
+& $RscriptExe scripts/setup_app.R
 
 $DistRoot = Join-Path $Root "dist"
 $BuildRoot = Join-Path $Root "build"
@@ -25,8 +59,8 @@ if (Test-Path $BuildRoot) { Remove-Item $BuildRoot -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $ReleaseRoot | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $BuildRoot "spec") | Out-Null
 
-Write-Host "== Сборка графического приложения =="
-& $PythonCommand -m PyInstaller `
+Write-Host "== Building GUI application =="
+& $PythonExe -m PyInstaller `
     --noconfirm --clean --windowed --onedir `
     --name GCxGC_Lab `
     --distpath $DistRoot `
@@ -36,8 +70,8 @@ Write-Host "== Сборка графического приложения =="
 
 $AppDir = Join-Path $DistRoot "GCxGC_Lab"
 
-Write-Host "== Сборка внутреннего вычислительного модуля =="
-& $PythonCommand -m PyInstaller `
+Write-Host "== Building analysis worker =="
+& $PythonExe -m PyInstaller `
     --noconfirm --clean --console --onefile `
     --name GCxGC_Worker `
     --distpath $AppDir `
@@ -47,13 +81,13 @@ Write-Host "== Сборка внутреннего вычислительног�
     --collect-all rainbow `
     scripts/gcxgc_app_compare.py
 
-Write-Host "== Добавление RGCxGC и локального R =="
+Write-Host "== Adding R runtime and RGCxGC =="
 New-Item -ItemType Directory -Force -Path (Join-Path $AppDir "scripts") | Out-Null
 Copy-Item scripts/rgcxgc_app_backend.R (Join-Path $AppDir "scripts\rgcxgc_app_backend.R")
 Copy-Item .r-library (Join-Path $AppDir "r-library") -Recurse
 
-$RHome = (& R RHOME).Trim()
-if (-not (Test-Path $RHome)) { throw "Не удалось определить R_HOME: $RHome" }
+$RHome = (& $RExe RHOME).Trim()
+if (-not (Test-Path $RHome)) { throw "Unable to determine R_HOME: $RHome" }
 New-Item -ItemType Directory -Force -Path (Join-Path $AppDir "runtime\R") | Out-Null
 Copy-Item (Join-Path $RHome "*") (Join-Path $AppDir "runtime\R") -Recurse -Force
 
@@ -61,7 +95,7 @@ New-Item -ItemType Directory -Force -Path (Join-Path $AppDir "inst\extdata") | O
 Copy-Item inst/extdata/08GB.cdf (Join-Path $AppDir "inst\extdata\08GB.cdf")
 Copy-Item README_APP_RU.md, LICENSE, inst/CITATION $AppDir
 
-Write-Host "== Проверка комплекта =="
+Write-Host "== Verifying application bundle =="
 $Required = @(
     "GCxGC_Lab.exe",
     "GCxGC_Worker.exe",
@@ -72,29 +106,31 @@ $Required = @(
 )
 foreach ($Relative in $Required) {
     $Target = Join-Path $AppDir $Relative
-    if (-not (Test-Path $Target)) { throw "В комплекте отсутствует: $Relative" }
+    if (-not (Test-Path $Target)) { throw "Missing bundle component: $Relative" }
 }
 
-Write-Host "== Дымовой тест встроенных движков =="
+Write-Host "== Testing embedded engines =="
 & (Join-Path $AppDir "GCxGC_Worker.exe") --help | Out-Null
 $OldRHome = $env:R_HOME
 $OldRLibs = $env:R_LIBS_USER
 $env:R_HOME = Join-Path $AppDir "runtime\R"
 $env:R_LIBS_USER = Join-Path $AppDir "r-library"
-& (Join-Path $AppDir "runtime\R\bin\Rscript.exe") -e "stopifnot(requireNamespace('RGCxGC', quietly=TRUE), requireNamespace('RNetCDF', quietly=TRUE), requireNamespace('ptw', quietly=TRUE)); cat('R runtime: OK\n')"
+$RCheck = "stopifnot(requireNamespace('RGCxGC', quietly=TRUE), requireNamespace('RNetCDF', quietly=TRUE), requireNamespace('ptw', quietly=TRUE)); cat('R runtime: OK\n')"
+& (Join-Path $AppDir "runtime\R\bin\Rscript.exe") -e $RCheck
 $env:R_HOME = $OldRHome
 $env:R_LIBS_USER = $OldRLibs
 
 $IsccCandidates = @(
+    "${env:ProgramFiles}\Inno Setup 7\ISCC.exe",
+    "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
     "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-    "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+    "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
 )
 $Iscc = $IsccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $Iscc) { throw "Inno Setup 6 не найден. Установите его и повторите сборку." }
+if (-not $Iscc) { throw "Inno Setup 6 or 7 was not found." }
 
-Write-Host "== Создание установщика =="
+Write-Host "== Creating Windows installer =="
 & $Iscc packaging/GCxGC_Lab.iss
-
 $Installer = Get-ChildItem $ReleaseRoot -Filter "GCxGC_Lab_Setup_*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $Installer) { throw "Установщик не создан" }
-Write-Host "ГОТОВО: $($Installer.FullName)"
+if (-not $Installer) { throw "The installer was not created." }
+Write-Host "DONE: $($Installer.FullName)"
