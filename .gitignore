@@ -1,5 +1,11 @@
 .venv/
 .Rlib/
+.r-library/
+.matplotlib-cache/
+build/
+dist/
+release/
+*.spec
 output/
 input/
 .Rhistory

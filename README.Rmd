@@ -66,6 +66,14 @@ two Agilent `.D` runs, building max-normalized TIC and difference maps, and
 exporting spectra at the ten largest differences. See the
 [team installation and usage guide](TEAM_GCXGC_GUIDE.md).
 
+## Russian graphical application
+
+This repository also contains the local **GC×GC Laboratory** application. It
+combines RGCxGC preprocessing, 2D-COW and MPCA with the added comparison of two
+Agilent `.D/.D.zip` runs, difference maps and mass-spectrum inspection. End
+users do not need Git or a command line. See the
+[Russian application guide](README_APP_RU.md).
+
 ## Citing RGCxGC
 Quiroz-Moreno, C., Furlan, M. F., Belinato, J. R., Augusto, F., Alexandrino,
 G. L., & Mogollón, N. G. (2020). RGCxGC toolbox: An R-package for data 

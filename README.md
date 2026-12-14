@@ -61,6 +61,14 @@ two Agilent `.D` runs, building max-normalized TIC and difference maps, and
 exporting spectra at the ten largest differences. See the
 [team installation and usage guide](TEAM_GCXGC_GUIDE.md).
 
+## Русское графическое приложение
+
+В репозитории также находится локальное приложение **GC×GC Лаборатория**. Оно
+объединяет предобработку, 2D-COW и MPCA из RGCxGC с разработанным сравнением
+двух Agilent `.D/.D.zip`, картами разности и просмотром масс-спектров. Git и
+командная строка конечному пользователю не требуются. См.
+[инструкцию по приложению](README_APP_RU.md).
+
 ## Citing RGCxGC
 
 Quiroz-Moreno, C., Furlan, M. F., Belinato, J. R., Augusto, F.,
