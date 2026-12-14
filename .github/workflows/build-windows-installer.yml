@@ -3,8 +3,20 @@ name: Build Windows installer
 on:
   workflow_dispatch:
   push:
+    branches:
+      - master
     tags:
       - "v*"
+    paths:
+      - "app/**"
+      - "scripts/gcxgc_app_compare.py"
+      - "scripts/rgcxgc_app_backend.R"
+      - "scripts/setup_app.R"
+      - "packaging/**"
+      - "requirements-gcxgc.txt"
+      - "requirements-build.txt"
+      - "run_app.py"
+      - ".github/workflows/build-windows-installer.yml"
 
 permissions:
   contents: write
